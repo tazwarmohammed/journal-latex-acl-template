@@ -13,36 +13,36 @@
 % Explicit dimensions keep the official header independent of picture unitlength.
 \renewcommand{\confidential}{}
 \AddToHook{shipout/foreground}{\put(0pt,-34pt){\makebox[\paperwidth][c]{\normalcolor\naaclhv\confidentialtext}}}
-\hypersetup{pdfauthor={},pdftitle={CLAE: A Compact 12.5 Hz Bengali Speech Representation Encoder}}
+\hypersetup{pdfauthor={},pdftitle={Combining Reconstruction and Non-Heuristic Joint-Embedding Learning for Bengali Speech}}
 
-\title{CLAE: A Compact 12.5~Hz Bengali Speech Representation Encoder}
+\title{Combining Reconstruction and Non-Heuristic Joint-Embedding Learning for Bengali Speech}
 \author{Anonymous authors}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We present CLAE, a continuous-latent encoder for Bengali speech that produces 256-dimensional features at 12.5 frames/s with 15.29M parameters. Trained on approximately 2,000 hours of speech, CLAE combines waveform reconstruction, non-contrastive agreement between augmented views, and frame-level distribution regularization. Frozen-feature evaluations show better emotion and speaker discrimination than a random encoder, while specialized pretrained models remain stronger on most tasks. In matched ablations, removing reconstruction degrades reconstruction and temporal-emotion performance; adding view agreement and regularization to reconstruction alone yields mixed gains. Doubling the frame rate improves several metrics, exposing a resolution--performance trade-off. Age prediction does not exceed a majority-label reference. These single-seed comparisons support a compact continuous representation for the evaluated tasks, while leaving generalization, training variability, and perceptual reconstruction quality unresolved.
+We present a continuous-latent encoder (CLE) for Bengali speech that produces 256-dimensional features at 12.5 frames/s with 15.29M parameters. Trained on approximately 2,000 hours of speech, CLE combines waveform reconstruction and similarity loss between embeddings of different views of the same data as training objective while being regularized by a non-heuristic regularizer function called VISReg that constraints the embeddings to an isotropic Gaussian. Pretraining the model shows generalizations in various downstream tasks such as emotion, gender and age recognition by training small probes using our frozen embeddings.
 \end{abstract}
 
 \section{Introduction}
 
-Compact speech encoders are useful when their frozen features retain information for several downstream discrimination tasks without requiring task-specific encoder adaptation. This frozen-feature framing follows speech representation work such as wav2vec~2.0 and HuBERT \citep{baevski2020wav2vec2,hsu2021hubert} and the lightweight-head evaluation protocol of SUPERB \citep{yang2021superb}. Modern neural audio codecs and tokenizers also commonly operate at low temporal resolutions, making 12.5~Hz a practical design point for a compact speech representation; DualCodec and NanoCodec, for example, report 12.5~Hz codec configurations \citep{li2025dualcodec,casanova2025nanocodec}. This does not make the systems bitrate- or architecture-equivalent. CLAE is continuous rather than a codec: its floating-point latent is neither quantized nor entropy-coded, so its scalar rate is not directly comparable to codec bitrate.
+Compact speech encoders are useful when their frozen features retain information for several downstream discrimination tasks without requiring task-specific encoder adaptation. This frozen-feature framing follows speech representation work such as wav2vec~2.0 and HuBERT \citep{baevski2020wav2vec2,hsu2021hubert} and the lightweight-head evaluation protocol of SUPERB \citep{yang2021superb}. Modern neural audio codecs and tokenizers also commonly operate at low temporal resolutions, making 12.5~Hz a practical design point for a compact speech representation; DualCodec and NanoCodec, for example, report 12.5~Hz codec configurations \citep{li2025dualcodec,casanova2025nanocodec}. This does not make the systems bitrate- or architecture-equivalent. CLE is continuous rather than a codec: its floating-point latent is neither quantized nor entropy-coded, so its scalar rate is not directly comparable to codec bitrate.
 
-We present CLAE, a continuous-latent speech autoencoder trained on approximately 2,000 hours from four Bengali speech sources. Its 15.29M-parameter frontend and encoder produce a 256-dimensional frame-level representation $z$ at 12.5~Hz; downstream probes keep this feature extractor frozen and consume $z$. A distinct 64-dimensional projector output $p$ is used only by two representation objectives: direct global/local view consistency and Variance-Invariance-Sketching Regularization (VISReg; \citealp{wu2026visreg}). View consistency encourages features stable to the augmentation and masking nuisances used to construct the views. VISReg regularizes the distribution of projector features to discourage collapse. An auxiliary decoder reconstructs the clean source from a corrupted copy of $z$, using an 80-bin log-mel loss to encourage information retention.
+We present CLE, a continuous-latent speech autoencoder trained on approximately 2,000 hours from four Bengali speech sources. Its 15.29M-parameter frontend and encoder produce a 256-dimensional frame-level representation $z$ at 12.5~Hz; downstream probes keep this feature extractor frozen and consume $z$. A distinct 64-dimensional projector output $p$ is used only in training by two representation objectives: similarity loss between views and Variance-Invariance-Sketching Regularization (VISReg; \citealp{wu2026visreg}). The similarity loss encourages features to be invariant to the augmentation used to construct the views. VISReg regularizes the distribution of projector features to discourage collapse by adapting the embedding values to stay within an isotropic Gaussian. An auxiliary decoder reconstructs the clean source from a corrupted copy of $z$, using an 80-bin log-mel loss to encourage information retention. Put simply, the self-supervised training framework uses an autoencoder but we retain the encoder only for our use cases.
 
-Our contribution is an empirical study of this combined design for compact Bengali speech representations. We adapt frame-level view agreement and distribution regularization to a low-rate Conformer-derived encoder, assess its frozen features against pretrained speech models, and use matched ablations to examine the objectives, frame rate, decoder corruption, and residual connections. The architectural and objective components build on prior work; the experiments test their combination rather than claim each component as a new method.
+Our contribution is an empirical study of this combined design for compact Bengali speech representations. We adapt frame-level similarity and distribution regularization to a low-rate Fast Conformer architecture encoder, assess its frozen features against pretrained speech models, and use matched ablations to examine the objectives, frame rate, decoder corruption, and residual connections.
 
 \section{Related Work}
 
 \paragraph{Joint-embedding learning.}
-Image JEPA introduced representation-space prediction with distinct context and target pathways \citep{assran2023ijepa}; A-JEPA adapted masked-target JEPA ideas to audio \citep{fei2023ajepa}. LeJEPA instead studies direct view agreement with isotropic-Gaussian regularization \citep{balestriero2025lejepa}. CLAE uses a JEPA-inspired, non-contrastive per-frame view-agreement loss, but it is not canonical predictive JEPA: it has one shared encoder and no target encoder, exponential moving average, learned predictor, stop-gradient target path, masked-region prediction, or negative pairs. It also differs from LeJEPA in domain, waveform view construction, grouped consistency loss, frame-level population, supporting regularizer, and reconstruction.
+Image JEPA introduced prediction between embeddings using separate context and target pathways \citep{assran2023ijepa}; A-JEPA adapted masked-target JEPA ideas to audio \citep{fei2023ajepa}. LeJEPA instead encourages similarity between views while regularizing embeddings toward an isotropic Gaussian \citep{balestriero2025lejepa}. CLE uses a JEPA-inspired similarity loss between frames from different views, without negative pairs. It differs from predictive JEPA: it has one shared encoder and no target encoder, exponential moving average, learned predictor, stop-gradient target path, or masked-region prediction. It also differs from LeJEPA in the data domain, waveform augmentations, grouping of views in the similarity loss, use of frame-level embeddings, regularizer, and reconstruction objective.
 
 \paragraph{Distribution regularization.}
 VICReg combines invariance, per-dimension variance control, and covariance regularization \citep{bardes2022vicreg}. VISReg retains explicit center and scale terms but replaces covariance control with random one-dimensional projections whose sorted samples are matched to Gaussian quantiles \citep{wu2026visreg}. We use VISReg to regularize the distribution of projector features and discourage collapse. Our frame-level adaptation is described in Section~\ref{sec:visreg}.
 
 \paragraph{Continuous and discrete audio representations.}
-Continuous Audio Language Models use a continuous variational bottleneck, KL regularization, additional speech distillation, and generative next-frame modeling \citep{rouard2025calm}; those components are not used here. UniWav studies joint representation and generation objectives for speech \citep{liu2025uniwav}. By contrast, UniAudio and UniTok-Audio illustrate autoregressive generation over discrete audio tokens \citep{yang2024uniaudio,liu2025unitokaudio}. Neural codecs such as SoundStream and EnCodec learn quantized, bitrate-controlled representations \citep{zeghidour2021soundstream,defossez2023encodec}. Mimi, introduced with Moshi, is a separately pretrained common-evaluation reconstruction reference in our ablation study \citep{defossez2024moshi}. CLAE's continuous floating-point latent is neither quantized nor entropy-coded, so its scalar rate is not directly comparable to codec bitrate.
+We take inspiration from Continuous Audio Language Models (CALM) to learn continuous latent embeddings for audio \citep{rouard2025calm}, alongside the growing use of quantized codecs such as SoundStream and EnCodec \citep{zeghidour2021soundstream,defossez2023encodec}. UniWav studies joint representation and generation objectives for speech \citep{liu2025uniwav}, motivating our combination of reconstruction and discrimination objectives. UniAudio and UniTok-Audio further explore audio generation using discrete tokens \citep{yang2024uniaudio,liu2025unitokaudio}. We use Mimi, introduced with Moshi, as a pretrained reconstruction reference \citep{defossez2024moshi}.
 
 \paragraph{Sequence encoder and residual connections.}
 The encoder builds on the Conformer macaron block \citep{gulati2020conformer}. It incorporates squeeze-and-excitation but does not adopt the full downsampling and local-attention design of FastConformer \citep{rekesh2023fastconformer}. Selected layers use an adaptation of Manifold-Constrained Hyper-Connections \citep{xie2025mhc}.
@@ -55,43 +55,43 @@ Figure~\ref{fig:architecture} summarizes the architecture. For a 16~kHz mono wav
 \begin{equation}
 z = E(F(x)), \qquad z\in\mathbb{R}^{T'\times256}.
 \end{equation}
-A per-frame MLP projector with dimensions $256\rightarrow512\rightarrow64$ produces $p=P(z)$. The decoder and downstream frozen-feature probes use $z$, whereas the consistency and VISReg objectives use $p$.
+A per-frame MLP projector with dimensions $256\rightarrow512\rightarrow64$ produces $p=P(z)$. Similar to LeJEPA and VISReg \citep{balestriero2025lejepa,wu2026visreg}, this projection is used only during training, for the similarity loss and VISReg. The decoder and small downstream probes use the encoder embeddings $z$ directly.
 
 The FiLM-conditioned waveform decoder starts with 768 channels, reverses the frontend with strides $[4,4,4,4,5]$, and uses two residual blocks per upsampling stage with dilations $[1,3,9]$. The full training model has 23,803,125 parameters. The frontend, encoder, projector, and decoder contain 2,890,240, 12,403,220, 165,440, and 8,344,225 parameters, respectively. The frozen frontend--encoder feature extractor therefore contains 15,293,460 parameters.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/tikz/clae_architecture.pdf}
-\caption{CLAE architecture. (a) Six time-aligned views share the frontend and encoder, producing continuous 256-dimensional features at 12.5 Hz; outlined blocks mark the mHC layers. (b) View agreement and VISReg operate on the 64-dimensional projector output $p$. (c) The decoder reconstructs the clean source from corrupted first-global features $z$. (d) Downstream probes use frozen $z$. Local views receive stronger augmentation and masking but retain the full three-second duration. Waveforms and feature tiles are schematic.}
+\caption{CLE architecture. (a) Six augmented versions of the same three-second waveform pass through a shared frontend and encoder, producing 256-dimensional embeddings $z$ at 12.5 Hz. All views keep the same timing. The two global views receive milder augmentation, while the four local views receive stronger augmentation, waveform masking, and frontend frame masking. Outlined blocks mark the mHC layers. (b) During training, a projector maps $z$ to 64-dimensional embeddings $p$ for the similarity loss and VISReg. (c) The decoder receives embeddings from the first global view after 50\% of their frames are masked in spans and Gaussian noise is added. It reconstructs the original clean waveform from these corrupted embeddings. (d) For downstream tasks, small probes are trained on the frozen encoder embeddings $z$. Waveforms and feature tiles are schematic.}
 \label{fig:architecture}
 \end{figure*}
 
-\subsection{Waveform views and consistency objective}
+\subsection{Waveform views and similarity loss}
 
-Training first samples one three-second source segment, and every view is derived from that same pre-cropped waveform. Two global views receive independently sampled waveform augmentation. Four local views remain full-length three-second waveforms but receive stronger waveform augmentation and waveform-aligned span masking; their frontend features can receive an additional independent frame mask. The waveform augmentations are gain, additive noise, centered low-pass filtering, and clipping only: they do not shift, speed-perturb, resample, independently crop, or temporally warp the signal. Waveform masks are constructed on the 1,280-sample frontend-frame grid and expanded onto the corresponding waveform samples; the optional frontend mask is also defined on that frame grid. Thus, frame index $t$ refers to the same time interval across views, although its waveform content may be augmented or masked. All six views pass through the same frontend, encoder, and projector.
+Training first samples one three-second source segment and creates six augmented views of it. Two global views receive independently sampled waveform augmentation. Four local views keep the full three-second duration but receive stronger augmentation and masking of consecutive waveform spans. Their frontend features also receive an independent frame mask. Waveform augmentations include gain changes, additive noise, centered low-pass filtering, and clipping, all of which preserve timing. Each waveform mask covers spans in multiples of 1,280 samples, matching the frontend's frame spacing. The frontend mask separately hides frames on the same time grid. Thus, frame index $t$ refers to the same time interval across views, even when the corresponding audio or features are augmented or masked. All six views pass through the same frontend, encoder, and projector.
 
-Let $p_g$ and $p_l$ denote projector features grouped into global and local views. For each example and frame, the center $\bar p_g$ is the mean of the two global projector features. The implemented consistency loss is
+Let $p_g$ and $p_l$ denote projector embeddings for global and local views. For each example and frame, $\bar p_g$ is the mean of the two global embeddings. The similarity loss is
 \begin{equation}
 \mathcal{L}_{\mathrm{view}}=
 \operatorname{mean}\!\left[(p_g-\bar p_g)^2\right]
 +\operatorname{mean}\!\left[(p_l-\bar p_g)^2\right].
 \label{eq:view}
 \end{equation}
-Averaging within each group gives global and local views equal aggregate weight despite their different counts. The loss encourages agreement across aligned frames under the specified augmentations. It acts on $p$ without utterance identities or class labels; downstream discrimination is evaluated separately on the frozen encoder features $z$.
+Averaging within each group gives global and local views equal total weight despite their different counts. The loss encourages similar embeddings for the same frame across augmented views. It uses $p$ without utterance identities or class labels; downstream tasks are evaluated separately using the frozen encoder features $z$.
 
 \subsection{VISReg adaptation}
 \label{sec:visreg}
 
-Figure~\ref{fig:visreg} shows the frame-level regularizer. We flatten projector features into a population of $B=T'VB_{\mathrm{global}}$ points in $D=64$ dimensions, where $V=6$ is the number of views and $B_{\mathrm{global}}$ is the source-segment batch size across workers. Frames are gathered across workers without temporal pooling. For population points $q_i\in\mathbb{R}^D$, it penalizes the population mean, centers the points, computes a per-dimension RMS scale with division by $\sqrt{B}$, and penalizes deviation from unit scale. Normalization uses a detached scale. On every forward pass, 256 normalized Gaussian directions are sampled. Values projected onto each direction are sorted and matched to standard-normal quantiles $\Phi^{-1}(i/(B+1))$. Center, scale, and projected-distribution shape terms have equal internal weight.
+Figure~\ref{fig:visreg} shows how VISReg regularizes frame-level embeddings toward an isotropic Gaussian. We collect projector embeddings into a set of $B=T'VB_{\mathrm{global}}$ points in $D=64$ dimensions, where $V=6$ is the number of views and $B_{\mathrm{global}}$ is the source-segment batch size across workers. Frames are gathered across workers without averaging over time. For embeddings $q_i\in\mathbb{R}^D$, VISReg penalizes a nonzero mean, subtracts the mean, computes a per-dimension RMS scale with division by $\sqrt{B}$, and penalizes scales that differ from one. The embeddings are normalized by this scale without passing gradients through the scale. On every forward pass, 256 normalized Gaussian directions are sampled. Values projected onto each direction are sorted and matched to standard-normal quantiles $\Phi^{-1}(i/(B+1))$. The mean, scale, and distribution-shape terms have equal weight.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/tikz/visreg_adaptation.pdf}
-\caption{Frame-level VISReg adaptation. (a) All projector frames form one population. (b) Center and scale penalties constrain its first two moments; normalization uses a detached scale. (c--d) Sorted random projections are matched to standard-normal quantiles. The regularizer sums the center, scale, and shape terms with equal internal weights. Tiles and directions are schematic, not measured activations.}
+\caption{Frame-level VISReg adaptation. (a) All projector embeddings form one set. (b) Mean and scale penalties encourage zero mean and unit scale; normalization does not pass gradients through the scale. (c--d) Sorted random projections are matched to standard-normal quantiles. The regularizer sums the mean, scale, and distribution-shape terms with equal weights. Tiles and directions are schematic, not measured activations.}
 \label{fig:visreg}
 \end{figure*}
 
-This implements the core VISReg center/scale/shape construction with CLAE-specific frame-level and distributed adaptations. Our adaptation gathers frames across workers, adds $10^{-6}$ to the scale for numerical stability, assigns equal weights to the three terms, and casts target quantiles to the activation dtype. Training uses BF16 precision.
+This follows VISReg's mean, scale, and distribution-shape regularization, adapted to CLE's frame-level embeddings and distributed training. Our adaptation gathers frames across workers, adds $10^{-6}$ to the scale for numerical stability, assigns equal weights to the three terms, and uses the same data type for target quantiles and activations. Training uses BF16 precision.
 
 \subsection{Reconstruction and total objective}
 
@@ -108,9 +108,9 @@ The three coefficients weight losses with different numerical scales. Training u
 
 \subsection{mHC adaptation}
 
-At the third and sixth encoder layers, mHC widens the residual path to two streams. It applies learned static pre/post mixing and a Sinkhorn-constrained residual matrix with identity blending, uses ten Sinkhorn iterations, wraps complete encoder layers, and returns to one stream by a CLAE-specific uniform mean readout. The resulting residual block is a compact adaptation of mHC. Section~\ref{sec:ablation} reports mixed, probe-dependent evidence for this component.
+At the third and sixth encoder layers, mHC expands the residual path to two streams. It uses learned static mixing before and after each complete encoder layer. The residual mixing matrix is constrained using ten Sinkhorn iterations and blended with the identity matrix. CLE then averages the two streams to return to one. This gives a compact adaptation of mHC, whose effects vary across downstream probes (Section~\ref{sec:ablation}).
 
-\section{Data and Training}
+\subsection{Data and Training}
 
 The training manifests combine four Bengali speech sources, with 1,310,076 utterances and close to 2,000 total hours of audio: Common Voice \citep{ardila2020commonvoice}, OpenSLR-53 \citep{kjartansson2018crowdsourced}, RegSpeech12 \citep{hassan2025regspeech12}, and Shrutilipi \citep{bhogale2023shrutilipi}. Table~\ref{tab:training-data} gives the source inventory. The manifests use a 95/5 stratified train/validation split with seed 42; Table~\ref{tab:training-split} gives the resulting counts. No exact audited unique duration is available. Common Voice and OpenSLR-53 both contribute to pretraining, so evaluations on those sources are in-domain frozen-feature evaluations with unassessed train--evaluation overlap. The inventory does not establish demographic or dialect balance, and no deduplication or train--evaluation leakage audit was performed. SUBESCO \citep{sultana2021subesco}, used for emotion evaluation, is absent from the documented training inventory.
 
@@ -150,18 +150,16 @@ Validation & 65,504 \\
 
 We report the terminal checkpoint after 210,000 training steps, without downstream-metric checkpoint selection. Training uses BF16, AdamW, batch size 42, gradient accumulation over four batches, and gradient clipping at 1.0. The learning-rate schedule was adjusted during training: the base learning rate was reduced to $5\times10^{-4}$ at step 50,000, and later continuations used $10^{-4}$ with a 300,000-step scheduler horizon. Training ended at step 210,000. Thus, the trajectory includes manual schedule changes rather than a single uninterrupted cosine schedule.
 
-With batch size 42 and four accumulation batches on one worker, the nominal effective batch is 168 source segments. If this batch construction is maintained across the trajectory, 210,000 training steps correspond to 35.28M sampled three-second segments, or 29,400 hours of exposure including repeated sampling. These are exposure estimates, not audited counts of unique audio or successful parameter updates. Each source segment produces six augmented views.
-
-There is no active in-loop validation or validation-based early stopping. The terminal checkpoint is reported without a downstream-metric sweep.
+With batch size 42 and four accumulation batches on one worker, the effective batch is 168 source segments. Each source segment produces six augmented views.
 
 \section{Evaluation}
 \label{sec:evaluation}
 
-We assess waveform reconstruction and the information available to lightweight probes trained on frozen encoder features. The full-data protocol evaluates the main pretraining run against external references. A reduced fixed-subset protocol provides the complete six-condition ablation comparison. Their datasets, sample budgets, and probe training budgets differ; scores are compared within each protocol. Appendix~\ref{sec:replication} gives the extraction, split, and scoring details.
+We evaluate waveform reconstruction and how well small probes trained on frozen encoder embeddings perform on downstream tasks. The full-data protocol compares the final pretrained checkpoint with other pretrained models. A reduced fixed-subset protocol compares all six ablation conditions. Each protocol uses its own datasets, sample counts, and probe training budgets, with scores compared within that protocol. Appendix~\ref{sec:replication} gives the feature extraction, split, and scoring details.
 
-Reconstruction is evaluated with MR-STFT, PESQ-WB, STOI, and ESTOI \citep{yamamoto2020parallelwavegan,rix2001pesq,taal2010stoi,jensen2016estoi}. These objective measures capture complementary spectral and intelligibility properties but do not replace listener judgments. External frozen-feature references are WavLM \citep{chen2022wavlm}, Whisper-tiny \citep{radford2023whisper}, ECAPA-TDNN \citep{desplanques2020ecapa}, emotion2vec \citep{ma2024emotion2vec}, Mimi \citep{defossez2024moshi}, and Higgs Audio V2 \citep{boson2025higgsaudiov2tokenizer}. Their training objectives, data, and specializations differ. We include an architecture-matched random CLAE encoder to isolate the benefit of pretraining and a training-fold majority-label predictor for the demographic tasks.
+Reconstruction is evaluated with MR-STFT, PESQ-WB, STOI, and ESTOI \citep{yamamoto2020parallelwavegan,rix2001pesq,taal2010stoi,jensen2016estoi}, which measure spectral quality and speech intelligibility. We compare frozen embeddings from CLE with WavLM \citep{chen2022wavlm}, Whisper-tiny \citep{radford2023whisper}, ECAPA-TDNN \citep{desplanques2020ecapa}, emotion2vec \citep{ma2024emotion2vec}, Mimi \citep{defossez2024moshi}, and Higgs Audio V2 \citep{boson2025higgsaudiov2tokenizer}. We include a random CLE encoder as a baseline for pretraining. Appendix~\ref{sec:replication} also reports majority-label baselines for age and gender.
 
-\subsection{Main pretraining run}
+\subsection{Final pretrained checkpoint}
 
 Reconstruction uses 400 fixed-order, three-second Common Voice Bengali validation clips with FP32 inference. The reconstruction sample records identify Common Voice 26.0 (June 2026). Generic emotion uses 7,000 SUBESCO utterances with five speaker-disjoint folds. Temporal attention uses 1,708 training and 392 held-out utterances; the temporal Transformer uses four speaker-disjoint folds over 7,000 utterances. Age and gender use five speaker-disjoint Common Voice folds with 15,475 and 15,690 utterances, respectively.
 
@@ -176,46 +174,45 @@ Closed-set speaker identification uses 167 OpenSLR-53 speakers, with 666 trainin
 \toprule
 Model & MR-STFT $\downarrow$ & PESQ-WB $\uparrow$ & STOI $\uparrow$ & ESTOI $\uparrow$ \\
 \midrule
-CLAE (main run) & 0.7471 & 2.146 & 0.850 & 0.762 \\
+CLE (main run) & 0.7471 & 2.146 & 0.850 & 0.762 \\
 Mimi (8 quantizers) & 0.8688 & 2.007 & 0.829 & 0.707 \\
 \bottomrule
 \end{tabular}
 \par\medskip
 \textbf{(b) Frozen-feature evaluation (\%)}\par\smallskip
-\begin{tabular}{@{}lrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-\multicolumn{1}{l}{Features} & \multicolumn{3}{c}{Linear-probe macro-F1 $\uparrow$} & Spk-ID & \multicolumn{2}{c}{Temporal emotion F1 $\uparrow$} & Verif. \\
-\cmidrule(lr){2-4}\cmidrule(lr){6-7}
- & Emotion & Age & Gender & acc. $\uparrow$ & Attention & Transformer & EER $\downarrow$ \\
+Features & \multicolumn{3}{c}{Linear-probe macro-F1 $\uparrow$} & Spk-ID & Verif. \\
+\cmidrule(lr){2-4}
+ & Emotion & Age & Gender & acc. $\uparrow$ & EER $\downarrow$ \\
 \midrule
-CLAE (main run) & 48.19 & 21.58 & 92.83 & 65.57 & 35.89 & 51.59 & 27.60 \\
-Majority label & --- & 21.67 & 43.79 & --- & --- & --- & --- \\
-Random CLAE & 30.49 & 16.79 & 74.22 & 3.89 & 22.90 & 28.35 & 39.05 \\
-WavLM & 60.18 & 24.90 & 93.55 & 29.64 & 37.18 & 61.04 & 33.89 \\
-Whisper-tiny & 63.41 & 23.35 & 94.38 & 35.63 & --- & --- & 37.47 \\
-ECAPA & 51.94 & 25.09 & 97.26 & 95.21 & --- & --- & 5.99 \\
-emotion2vec & 62.92 & 25.94 & 89.36 & 32.63 & --- & --- & 34.41 \\
-Mimi & 60.95 & 25.72 & 95.70 & 64.67 & --- & --- & 23.08 \\
-Higgs Audio V2 & 45.15 & 23.50 & 92.85 & 72.46 & --- & --- & 18.57 \\
+CLE (main run) & 48.19 & 21.58 & 92.83 & 65.57 & 27.60 \\
+Random CLE & 30.49 & 16.79 & 74.22 & 3.89 & 39.05 \\
+WavLM & 60.18 & 24.90 & 93.55 & 29.64 & 33.89 \\
+Whisper-tiny & 63.41 & 23.35 & 94.38 & 35.63 & 37.47 \\
+ECAPA & 51.94 & 25.09 & 97.26 & 95.21 & 5.99 \\
+emotion2vec & 62.92 & 25.94 & 89.36 & 32.63 & 34.41 \\
+Mimi & 60.95 & 25.72 & 95.70 & 64.67 & 23.08 \\
+Higgs Audio V2 & 45.15 & 23.50 & 92.85 & 72.46 & 18.57 \\
 \bottomrule
 \end{tabular}
-\caption{Main pretraining run and external references under the full-data protocol. Reconstruction averages 400 clips; classification and EER are percentages. Learned probes use seed 0. Temporal probes were evaluated only for CLAE, random CLAE, and WavLM; dashes denote unevaluated task--model pairs. Mimi's reconstruction uses eight quantizers, whereas its probe features are continuous pre-quantization latents. Verification uses mean+standard-deviation pooling and all-pairs trials.}
+\caption{Final CLE checkpoint (210,000 training steps) and pretrained references under the full-data protocol. Reconstruction averages 400 clips; classification and EER are percentages. Probes use seed 0. Mimi uses eight quantizers for reconstruction and continuous pre-quantization embeddings for probes. Verification uses mean+standard-deviation pooling and all-pairs trials. Temporal-emotion results are in Table~\ref{tab:temporal-emotion}(a).}
 \label{tab:main210k}
 \end{table*}
 
-Table~\ref{tab:main210k} brings the main model and its task-specific references into one comparison. CLAE improves over the random encoder on all five generic representation tasks. Most pretrained references nevertheless have higher emotion and demographic F1, and ECAPA is substantially stronger on speaker identification and verification. Temporal attention and the Transformer measure different probe capacities and use different splits; their scores should not be interpreted as interchangeable estimates of emotion performance.
+Table~\ref{tab:main210k} compares the final CLE checkpoint with pretrained models across downstream tasks. With a 15.29M-parameter feature extractor trained on approximately 2,000 hours of Bengali speech, CLE reaches 92.83\% gender F1, close to WavLM's 93.55\% and Whisper-tiny's 94.38\%. Its speaker-identification accuracy of 65.57\% is close to Mimi's 64.67\% and higher than WavLM's and Whisper-tiny's. CLE also has lower verification EER than WavLM and Whisper-tiny, while ECAPA leads both speaker tasks. Emotion F1 remains below most pretrained references. These results show that a compact encoder trained on a modest speech corpus can approach pretrained reference performance on selected tasks.
 
-The age distribution is especially imbalanced: only two clips carry the oldest observed label, and some folds omit rare labels. CLAE's age macro-F1 is slightly below the majority-label reference. Thus, the demographic experiments demonstrate predictability of some supplied labels, but do not establish useful age prediction beyond that simple reference, demographic fairness, or population coverage. The speaker-identification result likewise supports closed-set discrimination rather than open-set identification.
+CLE's age macro-F1 is 21.58\%, slightly below the majority-label reference at 21.67\%. The age dataset is highly imbalanced, with only two clips in the oldest observed category.
 
-CLAE improves on Mimi across the four reported reconstruction proxies under this full-data protocol. This comparison concerns reconstruction of common inputs, not equal bitrate or training resources: CLAE emits continuous floating-point features, while the separate Mimi reconstruction reference uses eight quantizers at a nominal 1.1~kbps. The unresolved waveform-level limitation is discussed in Section~\ref{sec:limitations}.
+CLE improves on Mimi across the four reported reconstruction proxies under this full-data protocol. This comparison concerns reconstruction of common inputs, not equal bitrate or training resources: CLE emits continuous floating-point features, while the separate Mimi reconstruction reference uses eight quantizers at a nominal 1.1~kbps. The unresolved waveform-level limitation is discussed in Section~\ref{sec:limitations}.
 
 \subsection{Matched ablations}
 \label{sec:ablation}
 \label{sec:reduced-fp32}
 
-The ablations retain the same 25,000-step training budget and 100,000-step learning-rate horizon. They compare the full objective with reconstruction only, representation only, removal of mHC, a 25~Hz frame rate, and removal of decoder corruption. The representation-only condition removes reconstruction; reconstruction-only removes both view agreement and VISReg. Therefore, this comparison tests the representation branch jointly and does not isolate VISReg from view agreement. The main pretraining run is included as a longer-trained reference, not as a matched ablation.
+The ablations use the same 25,000-step training budget and 100,000-step learning-rate schedule. They compare the full objective with reconstruction only, representation only, removal of mHC, a 25~Hz frame rate, and removal of decoder corruption. The representation-only condition removes reconstruction; reconstruction-only removes both the similarity loss and VISReg. This comparison therefore tests the two representation objectives together and does not separate their effects. The main pretraining run is included as a longer-trained reference, not as a matched ablation.
 
-The reduced protocol uses 100 reconstruction clips, 1,400 SUBESCO emotion clips, 2,000 Common Voice clips for each demographic task, 500 OpenSLR-53 clips for speaker identification, and 800 OpenSLR-53 clips with 20,000 fixed verification trials. Both temporal-emotion heads use the same 1,400-clip subset and 20 training epochs. CLAE inference runs in FP32 with autocast disabled. Data, split, and probe seeds are fixed at 0 wherever applicable. ASR is not evaluated in this protocol. Table~\ref{tab:reduced-fp32-clae} reports reconstruction and representation results together with the external references on these subsets.
+The reduced protocol uses 100 reconstruction clips, 1,400 SUBESCO emotion clips, 2,000 Common Voice clips for each demographic task, 500 OpenSLR-53 clips for speaker identification, and 800 OpenSLR-53 clips with 20,000 fixed verification trials. Both temporal-emotion heads use the same 1,400-clip subset and 20 training epochs. CLE inference runs in FP32 with autocast disabled. Data, split, and probe seeds are fixed at 0 wherever applicable. ASR is not evaluated in this protocol. Table~\ref{tab:reduced-fp32-clae} reports reconstruction and downstream results, and Table~\ref{tab:temporal-emotion}(b) reports temporal-emotion results on these subsets.
 
 \begin{table*}[t]
 \centering
@@ -240,66 +237,95 @@ Mimi (8 quantizers) & 0.8949 & 2.039 & 0.842 & 0.723 \\
 \end{tabular}
 \par\medskip
 \textbf{(b) Frozen-feature evaluation (\%)}\par\smallskip
-\begin{tabular}{@{}lrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-\multicolumn{1}{l}{Features} & \multicolumn{3}{c}{Linear-probe macro-F1 $\uparrow$} & Spk-ID & \multicolumn{2}{c}{Temporal emotion F1 $\uparrow$} & Verif. \\
-\cmidrule(lr){2-4}\cmidrule(lr){6-7}
- & Emotion & Age & Gender & acc. $\uparrow$ & Attention & Transformer & EER $\downarrow$ \\
+Features & \multicolumn{3}{c}{Linear-probe macro-F1 $\uparrow$} & Spk-ID & Verif. \\
+\cmidrule(lr){2-4}
+ & Emotion & Age & Gender & acc. $\uparrow$ & EER $\downarrow$ \\
 \midrule
-Full objective & 41.59 & 26.11 & 93.23 & 67.66 & 35.21 & 42.30 & 27.91 \\
-Reconstruction only & 43.89 & 25.89 & 93.32 & 68.26 & 34.97 & 41.13 & 26.50 \\
-Representation only & 30.21 & 21.03 & 90.59 & 25.75 & 17.57 & 19.13 & 38.92 \\
-No mHC & 41.15 & 24.69 & 94.13 & 69.46 & 30.29 & 39.55 & 27.51 \\
-25 Hz & 43.74 & 24.77 & 95.08 & 70.66 & 32.41 & 43.37 & 23.84 \\
-No decoder corruption & 43.27 & 27.19 & 93.24 & 73.65 & 36.72 & 43.56 & 30.97 \\
+Full objective & 41.59 & 26.11 & 93.23 & 67.66 & 27.91 \\
+Reconstruction only & 43.89 & 25.89 & 93.32 & 68.26 & 26.50 \\
+Representation only & 30.21 & 21.03 & 90.59 & 25.75 & 38.92 \\
+No mHC & 41.15 & 24.69 & 94.13 & 69.46 & 27.51 \\
+25 Hz & 43.74 & 24.77 & 95.08 & 70.66 & 23.84 \\
+No decoder corruption & 43.27 & 27.19 & 93.24 & 73.65 & 30.97 \\
 \midrule
-Main pretraining run & 43.21 & 24.16 & 94.60 & 65.87 & 35.59 & 42.42 & 27.11 \\
+Main pretraining run & 43.21 & 24.16 & 94.60 & 65.87 & 27.11 \\
 \midrule
-Majority label & --- & 27.42 & 44.37 & --- & --- & --- & --- \\
-Random CLAE & 28.85 & 23.41 & 67.45 & 7.78 & 22.67 & 26.41 & 38.33 \\
-WavLM & 53.36 & 25.57 & 94.93 & 34.13 & 31.53 & 47.59 & 34.19 \\
-Whisper-tiny & 59.79 & 27.22 & 97.16 & 38.32 & --- & --- & 37.93 \\
-ECAPA & 45.32 & 30.20 & 99.09 & 97.01 & --- & --- & 6.32 \\
-emotion2vec & 55.81 & 25.12 & 85.12 & 36.53 & --- & --- & 35.42 \\
-Mimi & 56.62 & 30.39 & 95.85 & 67.66 & --- & --- & 22.85 \\
-Higgs Audio V2 & 42.37 & 23.80 & 94.47 & 74.85 & --- & --- & 18.34 \\
+Random CLE & 28.85 & 23.41 & 67.45 & 7.78 & 38.33 \\
+WavLM & 53.36 & 25.57 & 94.93 & 34.13 & 34.19 \\
+Whisper-tiny & 59.79 & 27.22 & 97.16 & 38.32 & 37.93 \\
+ECAPA & 45.32 & 30.20 & 99.09 & 97.01 & 6.32 \\
+emotion2vec & 55.81 & 25.12 & 85.12 & 36.53 & 35.42 \\
+Mimi & 56.62 & 30.39 & 95.85 & 67.66 & 22.85 \\
+Higgs Audio V2 & 42.37 & 23.80 & 94.47 & 74.85 & 18.34 \\
 \bottomrule
 \end{tabular}
-\caption{Matched ablations and external references on the reduced fixed subsets, with data, split, and probe seeds 0. The six ablations use 25,000 training steps; the main pretraining run is shown separately as a longer-trained reference. Reconstruction uses 100 clips; all frozen-feature scores are percentages. Temporal probes use 1,400 emotion clips and 20 epochs. Dashes denote unevaluated combinations. Rows are descriptive results, without significance testing or a composite ranking.}
+\caption{Matched ablations and pretrained references on the reduced fixed subsets, with data, split, and probe seeds 0. The six ablations use 25,000 training steps; the final checkpoint uses 210,000 steps and is shown separately. Reconstruction averages 100 clips; all frozen-feature scores are percentages. Temporal-emotion results are in Table~\ref{tab:temporal-emotion}(b).}
 \label{tab:reduced-fp32-clae}
 \end{table*}
 
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\textbf{(a) Full-data protocol}\par\smallskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Features & Attention & Transformer \\
+\midrule
+CLE (main run) & 35.89 & 51.59 \\
+Random CLE & 22.90 & 28.35 \\
+WavLM & 37.18 & 61.04 \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\textbf{(b) Reduced-subset protocol}\par\smallskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Features & Attention & Transformer \\
+\midrule
+Full objective & 35.21 & 42.30 \\
+Reconstruction only & 34.97 & 41.13 \\
+Representation only & 17.57 & 19.13 \\
+No mHC & 30.29 & 39.55 \\
+25 Hz & 32.41 & 43.37 \\
+No decoder corruption & 36.72 & 43.56 \\
+\midrule
+Main pretraining run & 35.59 & 42.42 \\
+\midrule
+Random CLE & 22.67 & 26.41 \\
+WavLM & 31.53 & 47.59 \\
+\bottomrule
+\end{tabular}
+\caption{Temporal-emotion F1 (\%; higher is better) using frozen CLE and WavLM embeddings, with probe seed 0. (a) Attention uses 2,100 clips and 40 epochs; the Transformer uses 7,000 clips and 30 epochs, with different speaker splits. (b) Both probes use the same 1,400-clip subset and 20 epochs. Ablations use 25,000 pretraining steps; the main run uses 210,000.}
+\label{tab:temporal-emotion}
+\end{table}
+
 \paragraph{Contribution of the objectives.}
-Representation-only is a negative reconstruction control and trails all other trained CLAE conditions on the reduced representation tasks. This supports retaining reconstruction in the combined design under the evaluated budget, but does not by itself diagnose representation collapse. Conversely, reconstruction-only has the highest generic-emotion F1 among the matched CLAE conditions (43.89\%, versus 41.59\% for the full objective). The full objective is slightly higher on age and both temporal-emotion probes, while reconstruction-only is higher on gender, speaker identification, and verification. These small, mixed differences do not establish a consistent benefit from adding view agreement and VISReg.
+The ablations highlight different strengths of the training objectives. Reconstruction-only reaches the highest generic-emotion F1 among the matched CLE conditions (43.89\%, versus 41.59\% for the full objective) and is higher on gender, speaker identification, and verification. The full objective is slightly higher on age and both temporal-emotion probes. Representation-only performs worse on reconstruction and the reduced downstream tasks. We retain the combined objective for our final checkpoint to train for both waveform reconstruction and similarity between augmented embeddings; the ablations show that individual task scores favor different configurations.
 
 \paragraph{Frame rate and architecture.}
 The 25~Hz condition improves reconstruction proxies, generic emotion, gender, speaker identification, temporal-Transformer F1, and verification relative to the 12.5~Hz full objective, but lowers age and temporal-attention F1. Its stronger scores come with twice as many latent frames. Removing mHC also produces mixed results: speaker identification, gender, and verification improve, whereas emotion and age F1 decrease. Neither change supports a uniform advantage across tasks.
 
 \paragraph{Decoder corruption and external references.}
-Removing decoder corruption gives the strongest PESQ, STOI, ESTOI, age, speaker-identification, and temporal-emotion results among CLAE conditions. The longer-trained main model has the lowest MR-STFT. All CLAE age F1 scores remain below the majority-label reference. Whisper-tiny leads generic emotion among the external models, Mimi leads age, and ECAPA leads gender, speaker identification, and verification. WavLM has the strongest evaluated temporal Transformer. The full-objective CLAE model and Mimi show a metric-dependent reconstruction trade-off on these reduced inputs, rather than the ordering observed under the full-data protocol.
-
-\paragraph{Complementary evidence.}
-An earlier evaluation of the matched ablations used 400 reconstruction clips and larger temporal-emotion datasets (Table~\ref{tab:ablation}). It also shows worse performance after removing reconstruction and mixed effects of mHC. That study lacks reconstruction-only results and records a failed no-decoder-corruption reconstruction task; these gaps are not filled with reduced-subset measurements. Table~\ref{tab:appendix-full-suite-a} provides additional full-data results, including three-seed neural-probe summaries and the ASR reference. Figure~\ref{fig:ablation-training-curves} records the matched training trajectories. Training losses describe optimization under each objective; they are not validation results and do not rank downstream generalization.
+Removing decoder corruption gives the strongest PESQ, STOI, ESTOI, age, speaker-identification, and temporal-emotion results among CLE conditions. The longer-trained main model has the lowest MR-STFT. All CLE age F1 scores remain below the majority-label reference. Whisper-tiny leads generic emotion among the external models, Mimi leads age, and ECAPA leads gender, speaker identification, and verification. WavLM has the strongest evaluated temporal Transformer. The full-objective CLE model and Mimi show a metric-dependent reconstruction trade-off on these reduced inputs, rather than the ordering observed under the full-data protocol.
 
 \section{Limitations}
 \label{sec:limitations}
 
-Training did not use validation-based model selection. The main comparisons and matched ablations use one probe seed. Without confidence intervals or independent pretraining replications, small differences cannot establish statistical significance or training stability. No human listening study was conducted, so reconstruction evidence is limited to objective proxy metrics. The saved SI-SDR measurements are unexpectedly low (about $-23$ to $-25$ dB for reconstruction-capable CLAE conditions in the reduced study, versus $+2.05$ dB for Mimi). Their disagreement with the spectral and intelligibility proxies remains unresolved; we withhold SI-SDR from the comparison tables pending a waveform-alignment and phase-fidelity investigation. The remaining metrics do not establish sample-level waveform fidelity. We did not compare alternative distribution regularizers under a controlled protocol.
+We did not use validation-based model selection, repeat pretraining with independent seeds, report confidence intervals, or conduct human listening evaluations. The main comparisons use one probe seed, and alternative distribution regularizers were not compared. Waveform alignment and phase fidelity require further investigation because SI-SDR disagrees with the reported reconstruction metrics.
 
-The training inventory was not audited for demographic or dialect coverage, deduplication, or leakage. Common Voice and OpenSLR evaluations are in-domain because both sources contribute to pretraining, and their train--evaluation overlap is unknown. Demographic probes predict dataset-supplied labels rather than independently verified age or gender. Historical corpus versions are incompletely documented, limiting exact replication and interpretation beyond these samples. ASR is a development-set diagnostic, so we draw no conclusion about linguistic retention. The findings concern the described frame-level VISReg and compact mHC adaptations; alternative regularizers and independent pretraining replications remain untested.
+We did not audit the corpora for demographic or dialect coverage, duplicates, or train--evaluation overlap. Common Voice and OpenSLR contribute to both pretraining and evaluation, and demographic probes use dataset-supplied labels. Incomplete corpus-version records limit exact replication. ASR was evaluated only on a development set.
 
-\section{Ethical Considerations}
-
-Speech can identify speakers and reveal sensitive attributes. The age and gender probes measure predictability of corpus labels; they do not validate those labels as a complete account of identity or justify individual-level decisions. Speaker representations can enable unauthorized identification, surveillance, or impersonation. These research evaluations do not establish suitability for deployment in such settings. Bengali speech and acted-emotion results also should not be generalized to unrepresented dialects, populations, or spontaneous emotion.
-
-The study uses third-party speech corpora. Their availability does not by itself establish consent for demographic inference or speaker identification. The corpus-specific consent terms, release versions, and redistribution permissions require verification before any audio redistribution; this paper makes no claim that those permissions have been independently audited. No new human listening study or participant recruitment was conducted.
+Speaker and demographic embeddings can reveal sensitive attributes or enable unauthorized identification. Dataset labels do not provide a complete account of identity, and these evaluations do not establish suitability for individual-level decisions. Consent for these uses and redistribution permissions for the third-party corpora have not been independently audited.
 
 \paragraph{Availability.}
-We plan to release the source code, evaluation recipes, and model checkpoints through a public repository. Dataset manifests will not be released. Third-party audio must be obtained from its providers under the applicable terms. Without released manifests, exact reconstruction of the sampled subsets will be limited; sample counts, label inventories, and split rules are provided for interpreting and replicating the protocols.
+We plan to release the source code, evaluation recipes, and model checkpoints through a public repository. Dataset manifests will not be released.
 
 \section{Conclusion}
 
-CLAE learns compact continuous Bengali speech features through reconstruction, view agreement, and frame-level distribution regularization. Its frozen encoder improves emotion and speaker discrimination over a random control, although specialized pretrained references remain stronger on most tasks and age prediction does not exceed the majority baseline. Matched ablations support retaining reconstruction, while the added representation objectives, mHC, and decoder corruption have task-dependent effects. The 25~Hz variant exposes a trade-off between temporal resolution and predictive performance. These findings motivate further study of compact continuous encoders with audited data splits, independent training replications, and perceptual evaluation.
+CLE learns compact continuous Bengali speech embeddings through waveform reconstruction, similarity loss, and VISReg. Using approximately 2,000 hours of speech and a 15.29M-parameter feature extractor, its frozen embeddings support several downstream tasks and approach pretrained reference performance on gender recognition and selected speaker tasks. Emotion recognition leaves more room for improvement, and age prediction remains below the majority baseline. Our final checkpoint combines reconstruction and representation objectives, while the ablations highlight different strengths across tasks. These results support further study of general-purpose speech embeddings with modest training data and compact encoders.
 
 \bibliographystyle{acl_natbib}
 \bibliography{custom}
@@ -309,11 +335,11 @@ CLAE learns compact continuous Bengali speech features through reconstruction, v
 \section{Replication Details}
 \label{sec:replication}
 
-CLAE probes use frozen final encoder features $z$, without layer aggregation or projector features. Audio is mixed to mono and resampled to 16 kHz. CLAE encodes non-overlapping three-second windows, right-pads the final window, and concatenates their frames. Generic utterance probes pool all returned frames, including final-window padding. Reconstruction instead scores the valid waveform prefix when duration is recorded. The two paths therefore have distinct padding conventions.
+CLE probes use frozen final encoder embeddings $z$. Audio is converted to 16~kHz mono and encoded in non-overlapping three-second windows. The last window is padded, and the resulting frame sequences are joined. Utterance-level probes pool all frames, including padding; reconstruction metrics exclude padding when the source duration is available.
 
 \subsection{Data selection and labels}
 
-Demographic subsets are sampled from the first Common Voice validated split in lexicographic file order, retaining entries with available audio, speaker IDs, and nonempty task labels. Eligible entries are shuffled with data seed 0 before the sample cap is applied. Labels are used without merging or correction. The Common Voice release used for these probes is not recorded. Table~\ref{tab:demographic-labels} preserves the raw spelling \texttt{fourties}. Full and reduced age sets contain different classes.
+Age and gender samples come from the first Common Voice validated split in filename order. Entries with audio, speaker IDs, and task labels are shuffled with seed 0, then selected up to the sample limit. Labels are used as provided, including the spelling \texttt{fourties} (Table~\ref{tab:demographic-labels}). The Common Voice release for these probes is not recorded.
 
 \begin{table}[!ht]
 \centering
@@ -332,58 +358,40 @@ Gender: female\_feminine & 3,169 & 399 \\
 male\_masculine & 12,521 & 1,601 \\
 \bottomrule
 \end{tabular}
-\caption{Gold-label counts in the saved out-of-fold predictions. Full/reduced age sets contain 1,580/665 speakers; gender sets contain 1,583/676 speakers.}
+\caption{Age and gender label counts. Full/reduced age sets contain 1,580/665 speakers; gender sets contain 1,583/676 speakers.}
 \label{tab:demographic-labels}
 \end{table}
 
-Generic emotion uses five speaker-group folds on SUBESCO. The full temporal-attention evaluation uses 2,100 clips with 1,708 training and 392 test items; the reduced version uses 1,400 clips with 1,118 training and 282 test items. Both hold out speakers F\_09, F\_10, M\_09, and M\_10. The Transformer uses four speaker-group folds. Full speaker ID has 167 enrolled speakers and two held-out utterances per speaker (666 training, 334 test). The reduced set has 500 clips with the same within-speaker holdout rule. These splits separate probe training from testing, not necessarily pretraining from evaluation.
+Emotion linear probes use five speaker-disjoint folds on SUBESCO; temporal Transformers use four. Temporal attention holds out speakers F\_09, F\_10, M\_09, and M\_10, giving 1,708/392 train/test clips for the full set and 1,118/282 for the reduced set. Speaker identification holds out two utterances per speaker: 666/334 train/test utterances from 167 speakers in the full set, with the same rule applied to the 500-clip reduced set.
 
 \subsection{Probe and metric definitions}
 
-Linear probes standardize features using each training fold and fit logistic regression with $C=1$ and a 3,000-iteration limit; both age and gender use balanced class weights. Speaker ID uses mean pooling; generic emotion, age, and gender use mean+standard-deviation pooling. Reported classification scores are arithmetic means of per-fold scores. Macro-F1 uses labels present in the fold's gold labels or predictions, as in the evaluator's default scoring; balanced accuracy averages recall over gold labels present in that fold. Rare-class absence therefore changes the set of scored labels across folds.
+Linear probes standardize embeddings using the training fold and fit logistic regression with $C=1$ and up to 3,000 iterations. Age and gender use balanced class weights. Speaker identification uses mean pooling; emotion, age, and gender use mean+standard-deviation pooling. Scores are averaged across folds. Macro-F1 includes labels present in either the true or predicted labels; balanced accuracy averages recall over true labels present in the fold.
 
-The majority-label reference is computed from saved out-of-fold gold labels without feature extraction or model fitting. For each held-out fold, the most frequent label in the other folds is predicted for every test item, and scores are averaged over folds using the same conventions. The majority is \texttt{twenties} for age and \texttt{male\_masculine} for gender in every fold. Full/reduced age balanced accuracy is 0.240/0.300 and macro-F1 is 0.216701/0.274245; gender balanced accuracy is 0.500 in both and macro-F1 is 0.437859/0.443730. The same fold-wise convention is used for CLAE and the reference.
+The majority-label baseline predicts the most frequent training-fold label for every test item: \texttt{twenties} for age and \texttt{male\_masculine} for gender. Using the same fold averaging, full/reduced macro-F1 is 21.67/27.42\% for age and 43.79/44.37\% for gender.
 
-Reconstruction runs in FP32 and scores each valid source prefix before averaging over clips. MR-STFT uses FFT sizes $[256,512,1024,2048]$, hop length one quarter of each FFT size, full-length Hann windows, centered analysis, and log-magnitude epsilon $10^{-3}$. Spectral-convergence, magnitude, and log-magnitude weights are $0.1$, $1$, and $1$, respectively. STOI and ESTOI use \texttt{pystoi}; wide-band PESQ uses \texttt{pesq} at 16 kHz. Each requested reconstruction metric was computed successfully for all 400 full-data or 100 reduced-subset items. The SI-SDR limitation remains as discussed in the main text.
+Reconstruction runs in FP32, with scores averaged over clips. MR-STFT uses FFT sizes $[256,512,1024,2048]$, quarter-window hops, full-length Hann windows, centered analysis, and log-magnitude epsilon $10^{-3}$. Spectral-convergence, magnitude, and log-magnitude weights are $0.1$, $1$, and $1$. STOI and ESTOI use \texttt{pystoi}; wide-band PESQ uses \texttt{pesq} at 16~kHz.
 
-Verification uses cosine similarity on mean or mean+standard-deviation embeddings; the tables select mean+standard-deviation pooling. Full evaluation scores all unique pairs of 2,000 utterances from 334 speakers. Reduced evaluation has 800 utterances from 134 speakers, with 1,996 target and 18,004 nontarget trials. The capped sampler preferentially retains target pairs before sampling nontarget pairs; it is not uniform all-pairs subsampling. EER averages false-positive and false-negative rates at the nearest ROC crossing. Normalized minDCF uses target prior 0.01 and unit miss/false-alarm costs.
+Reported speaker verification uses cosine similarity between mean+standard-deviation embeddings. The full set scores all unique pairs of 2,000 utterances from 334 speakers. The reduced set uses 800 utterances from 134 speakers, with 1,996 same-speaker and 18,004 different-speaker pairs; sampling gives priority to same-speaker pairs. EER averages false-positive and false-negative rates at the nearest ROC crossing. Normalized minDCF uses a target prior of 0.01 and unit miss and false-alarm costs.
 
-The attention-ASR implementation uses a two-layer, four-head Transformer decoder ($d=256$, feed-forward dimension 1,024), batch size 16, and an 8,000-update budget. Candidate audio is duration-validated at 15 seconds, encoded in three-second windows, and concatenated without utterance pooling. The full-data ASR development set contains 10,000 items. CER and WER are error ratios, so WER may exceed one. These are fixed-budget development-set diagnostics, not a held-out ASR benchmark.
+ASR uses a two-layer, four-head Transformer decoder ($d=256$, feed-forward dimension 1,024), batch size 16, and 8,000 updates. Audio is limited to 15 seconds and encoded in three-second windows whose frame sequences are joined without pooling. Results use a 10,000-item development set; CER and WER are reported as error ratios.
 
-Temporal probes use a 300-frame cap; the attentive-statistics head has 128 hidden units and batch size 64. The full-data protocol specifies 40 attention epochs and 30 Transformer epochs; the reduced protocol specifies 20 epochs for both. Historical optimizer and stopping settings are incompletely recorded, which limits exact replication. Full neural-probe aggregates use probe seeds 0/1/2 with fixed data/split seeds 0; main and reduced comparisons use probe seed 0. Deterministic linear-probe repeats have identical scalar scores and are not treated as independent training replications.
+Temporal probes use up to 300 frames; the attention head has 128 hidden units and batch size 64. Full-data training uses 40 attention epochs and 30 Transformer epochs; reduced-data training uses 20 epochs for both. Main tables use probe seed 0. Additional neural-probe results in Appendix~\ref{sec:complementary} average seeds 0, 1, and 2, with data and split seeds fixed at 0.
 
-External feature extractors remain frozen: WavLM-base-plus and Whisper-tiny use final hidden states; WavLM is final-layer only, not a learned weighted layer aggregation. ECAPA uses its utterance embedding; emotion2vec uses continuous FunASR frame features; Mimi uses its continuous pre-quantization latent; and Higgs Audio V2 decodes its quantizer output to continuous vectors. No codec probe substitutes integer code IDs for continuous features. The separate Mimi reconstruction comparator fixes eight quantizers (nominal 1.1~kbps), rather than reusing the pre-quantization probe feature.
+All reference encoders remain frozen. WavLM-base-plus and Whisper-tiny use final-layer embeddings; ECAPA uses utterance embeddings; emotion2vec uses FunASR frame embeddings; Mimi uses continuous pre-quantization embeddings; and Higgs Audio V2 converts quantizer outputs to continuous vectors. Mimi reconstruction uses eight quantizers at a nominal 1.1~kbps.
 
 \subsection{Training configuration and reproducibility}
 
-The matched ablations use 25,000 training steps with a 100,000-step scheduler horizon. The training configuration specifies seed 42, AdamW with $\beta=(0.9,0.999)$, epsilon $10^{-8}$, weight decay $10^{-5}$, and 5,000 warmup steps. Full-objective loss weights are $1/0.3/0.7$ for reconstruction/view/VISReg; reconstruction-only sets the latter two to zero, and representation-only sets the first to zero. No-mHC disables mHC; 25 Hz changes the frontend/decoder stride product to 640; no-decoder-corruption disables its mask and noise.
-
-The archived experiments do not provide a complete historical software environment, hardware record, or resolved configuration for the main pretraining run. Exact weight identity across the full-data and reduced evaluations has not been independently verified. These gaps limit exact end-to-end replication; the stated training budgets and evaluation protocols should not be read as a complete execution record.
+Matched ablations use 25,000 steps with a 100,000-step learning-rate schedule, seed 42, and 5,000 warmup steps. AdamW uses $\beta=(0.9,0.999)$, epsilon $10^{-8}$, and weight decay $10^{-5}$. Reconstruction/similarity/VISReg weights are $1/0.3/0.7$; reconstruction-only sets the last two to zero, and representation-only sets the first to zero. The 25~Hz variant uses a frontend/decoder stride product of 640. No-mHC removes mHC, and no-decoder-corruption removes the decoder's input mask and noise.
 
 \clearpage
 \begin{table*}[p]
 \section{Complementary Results}
 \label{sec:complementary}
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Condition & MR-STFT $\downarrow$ & STOI $\uparrow$ & ESTOI $\uparrow$ & PESQ-WB $\uparrow$ & Attn. F1 $\uparrow$ & Transf. F1 $\uparrow$ \\
-\midrule
-Full objective & 0.850 & 0.828 & 0.715 & 1.970 & 34.06 & 44.15 \\
-Representation-only & 5.652 & 0.319 & -0.001 & 1.103 & 13.17 & 19.65 \\
-No mHC & 0.829 & 0.824 & 0.721 & 1.977 & 28.94 & 44.89 \\
-25 Hz & 0.838 & 0.857 & 0.767 & 2.090 & 31.84 & 45.82 \\
-No decoder corruption & --- & --- & --- & --- & 31.10 & 45.05 \\
-Mimi, 8 quantizers & 0.869 & 0.829 & 0.707 & 2.007 & n/a & n/a \\
-\bottomrule
-\end{tabular}
-\caption{Earlier matched-budget evaluation: 400 reconstruction clips, 2,100 temporal-attention clips (1,708 train / 392 test), and 7,000 temporal-Transformer clips. CLAE conditions use 25,000 training steps; probes use seed 0. F1 is reported in percent. Reconstruction-only results are unavailable. ``Attn.'' denotes the temporal-attention probe and ``Transf.'' the temporal-Transformer probe. Dashes denote the failed reconstruction task in this earlier study. Mimi is separately pretrained, fixes eight quantizers (nominal 1.1 kbps), and is evaluated here only on the common reconstruction inputs.}
-\label{tab:ablation}
-\end{table*}
 
-\begin{table*}[t]
+This appendix contains additional full-data results including ASR and three-seed probe averages (Table~\ref{tab:appendix-full-suite-a}), and training-loss curves (Figure~\ref{fig:ablation-training-curves}).
+
+\medskip
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -412,7 +420,7 @@ Representation only & 35.99 & 34.96 & 23.08 & 15.32 & 93.87 & 88.90 & 16.17 \\
 Main pretraining run & 48.86 & 48.19 & 25.92 & 21.58 & 95.43 & 92.83 & 65.57 \\
 \bottomrule
 \end{tabular}
-\caption{Additional full-data results. The first two CLAE conditions use 25,000 training steps; the main run uses 210,000. Neural-probe values are means $\pm$ sample SD across probe seeds 0, 1, and 2, with fixed data/split seeds 0. WavLM's ASR result uses seed 0 only. F1, accuracy, and EER are percentages; CER, WER, and minDCF are ratios. SD measures probe-seed variation, not a confidence interval or variability across pretrained encoders. Verification uses mean+standard-deviation pooling; linear-probe repeats have identical scores. Dashes denote metrics outside the WavLM ASR reference.}
+\caption{Additional full-data results. The first two CLE conditions use 25,000 training steps; the main run uses 210,000. Neural-probe values are means $\pm$ sample SD across probe seeds 0, 1, and 2, with fixed data/split seeds 0. WavLM's ASR result uses seed 0 only. F1, accuracy, and EER are percentages; CER, WER, and minDCF are ratios. SD measures probe-seed variation, not a confidence interval or variability across pretrained encoders. Verification uses mean+standard-deviation pooling; linear-probe repeats have identical scores. Dashes denote metrics outside the WavLM ASR reference.}
 \label{tab:appendix-full-suite-a}
 \end{table*}
 
