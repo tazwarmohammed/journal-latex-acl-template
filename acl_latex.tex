@@ -332,6 +332,7 @@ CLE learns compact continuous Bengali speech embeddings through waveform reconst
 \clearpage
 
 \appendix
+\section*{Appendix}
 \section{Replication Details}
 \label{sec:replication}
 
@@ -384,12 +385,12 @@ All reference encoders remain frozen. WavLM-base-plus and Whisper-tiny use final
 
 Matched ablations use 25,000 steps with a 100,000-step learning-rate schedule, seed 42, and 5,000 warmup steps. AdamW uses $\beta=(0.9,0.999)$, epsilon $10^{-8}$, and weight decay $10^{-5}$. Reconstruction/similarity/VISReg weights are $1/0.3/0.7$; reconstruction-only sets the last two to zero, and representation-only sets the first to zero. The 25~Hz variant uses a frontend/decoder stride product of 640. No-mHC removes mHC, and no-decoder-corruption removes the decoder's input mask and noise.
 
-\clearpage
-\begin{table*}[p]
 \section{Complementary Results}
 \label{sec:complementary}
 
 This appendix contains additional full-data results including ASR and three-seed probe averages (Table~\ref{tab:appendix-full-suite-a}), and training-loss curves (Figure~\ref{fig:ablation-training-curves}).
+
+\begin{table*}[t]
 
 \medskip
 \centering
