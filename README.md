@@ -1,16 +1,14 @@
-# CLAE TACL manuscript
+# CLAE ACL 2027 manuscript
 
-The manuscript source is `acl_latex.tex`; the compiled anonymous review PDF is `acl_latex.pdf`. The directory name is historical: this manuscript now uses the official TACL submission style, not the ACL conference template.
+The manuscript source is `acl_latex.tex`; the compiled anonymous review PDF is `acl_latex.pdf`. The manuscript targets **ACL 2027 (via ACL Rolling Review, long-paper track)** using the unmodified official `*ACL` style files (`acl.sty` and `acl_natbib.bst`).
 
-Build from this directory with `latexmk -pdf -interaction=nonstopmode -halt-on-error acl_latex.tex`. This compiles LaTeX only; it does not run training, Python, or evaluation. Existing figure PDFs are reused. Figure sources in `figures/tikz/` are compiled separately with XeLaTeX from that directory; the training-curve figure needs two passes for its shared legend.
+Build from this directory with `latexmk -pdf -interaction=nonstopmode -halt-on-error acl_latex.tex`. This compiles LaTeX only; it does not run training, Python, or evaluation. Existing figure PDFs are reused. Figure sources in `figures/tikz/` are compiled separately with XeLaTeX from that directory; `ablation_training_curves.tex` needs two passes for its shared legend.
 
 ## Submission preparation
 
-Use the [official TACL submission guidelines](https://transacl.org/ojs/index.php/tacl/about/submissions) and [March 2024 appendix policy](https://transacl.org/index.php/tacl/announcement/view/105). The final reviewed layout has eight main-content pages (references begin on page 8), references through page 11, two replication pages (12–13), and two complementary-result pages (14–15). The appendix categories have separate limits, not a pooled allowance. Recheck these page boundaries after every substantive edit.
+Use the official [ACL Rolling Review (ARR) CFP and formatting instructions](https://aclrollingreview.org/cfp) and the unmodified `acl.sty` (`\usepackage[review]{acl}`) and `acl_natbib.bst` from `acl-org/acl-style-files`. The compiled review PDF has 6 main-content pages (Sections 1–6 end on page 6, well within the 8-page long-paper limit), mandatory unnumbered `Limitations` and `Ethical Considerations` sections on page 7 (alongside the full-width ablation table), `References` on pages 8–9, and `Appendices` on pages 10–12 (`A Replication Details` on pages 10–11; `B Complementary Results` on page 12). Recheck these page boundaries after every substantive edit, and ensure no main-body prose or main-body tables float past page 8. Do not switch `\usepackage[review]{acl}` to `final` or `preprint` for review submission.
 
-The unmodified official `tacl2021v1.sty` was downloaded from https://transacl.org/tacl-submission-templates/tacl2021v1.sty. Its SHA-256 is `7c71ede112ccb3711c7073c4b1c60abfb076b83945e0e9d14ed79caa37dca3b6`. The manuscript places the style's confidentiality text in the modern foreground shipout hook with explicit point dimensions, independent of the current picture unit length; the official style file is unchanged. Do not activate an accepted-paper option for review.
-
-The author-approved release intent is code, evaluation recipes, and checkpoints; no dataset manifests. The manuscript makes that limitation explicit. Review submission is the anonymous PDF, not this source directory or a link to its evidence repositories. Rename the PDF with the assigned submission number and the first one to three title words when uploading. Confirm author profiles, prior-review eligibility, concurrent-submission status, and any required preprint disclosure in the submission portal.
+The author-approved release intent is code, evaluation recipes, and checkpoints; no dataset manifests. The manuscript makes that limitation explicit. Review submission is the anonymous PDF, not this source directory or a link to its evidence repositories. Confirm author OpenReview profiles, service/reviewer nominations, prior-review eligibility, concurrent-submission status, and any required preprint disclosure in the submission portal.
 
 ## Evidence and remaining scientific limits
 
