@@ -14,7 +14,8 @@
  head/.style={font=\sffamily\bfseries\fontsize{9}{11}\selectfont,anchor=west},
  small/.style={font=\sffamily\fontsize{7.5}{9}\selectfont,text=muted,align=center},
  flow/.style={-{Latex[length=1.7mm,width=1.2mm]},draw=ink,line width=.7pt}]
-\path[use as bounding box] (0,0) rectangle (17.2,5.6);
+\path[use as bounding box] (0,0) rectangle (17.2,6.25);
+\node[font=\sffamily\bfseries\fontsize{10}{12}\selectfont,text=ink] at (8.6,5.97) {Frame-Level VISReg Isotropic Gaussian Regularization};
 \foreach \x/\col in {0/blue,4.4/teal,8.8/teal,13.2/gold}{
  \fill[\col!5,rounded corners=3pt] (\x,1.3) rectangle ++(4,4.3);
 }

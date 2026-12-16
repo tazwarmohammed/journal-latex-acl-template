@@ -124,6 +124,7 @@
     \end{axis}
   \end{scope}
 
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont,text=ink] at ([yshift=3.5mm]current bounding box.north) {Main 210k Pretraining Loss and Learning-Rate Trajectory};
   \node[anchor=north,font=\sffamily\footnotesize,text=ink,inner sep=0pt]
     at ([yshift=-4mm]current bounding box.south) {\tikz\draw[lossblue,line width=1pt] (0,0)--(5mm,0);\quad unsmoothed total objective\qquad
       \tikz\draw[lrgold,line width=1pt,dashed] (0,0)--(5mm,0);\quad logged learning rate};

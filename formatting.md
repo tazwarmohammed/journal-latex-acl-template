@@ -1,9 +1,11 @@
-# TACL review formatting
+# ACL 2027 / ARR review formatting
 
-The manuscript follows the [official TACL formatting instructions](https://transacl.org/tacl-submission-templates/tacl2021v1-submission-formatting-instructions.pdf), with the appendix length/content rules superseded by the [March 2024 appendix policy](https://transacl.org/index.php/tacl/announcement/view/105).
+The manuscript targets an **ACL 2027 Long Paper** submission via **ACL Rolling Review (ARR)** using the unmodified official ACL style setup (`\usepackage[review]{acl}` and `acl_natbib.bst`).
 
-Use A4, two columns, 11-point main text, captions at least 10 points, embedded fonts, anonymous authorship, page numbers, marginal review rulers, and the confidentiality header. Use the unmodified official TACL style in its default submission mode. Keep table and figure contents legible; do not reduce body or caption sizes to fit.
-
-Initial submissions have seven to ten main-content pages, excluding references. After references, allow at most five pages of replication details and three pages of complementary tables/figures explicitly cited in the main paper. Appendices are unreviewed and may not carry free analytical prose except replication details. Keep both categories in the submitted PDF and count them separately.
-
-Rebuild and visually inspect the PDF after edits; inspect author metadata, all page boundaries, captions, figures, table widths, citations, and reference resolution. See README.md for the manuscript's current page allocation and outstanding author checks. The legacy ACL conference templates and bibliography test fixtures in this directory do not define TACL submission requirements.
+- **Page format:** A4 paper, two-column layout, 11-point main text, 10-point captions, embedded fonts, anonymous authorship (`Anonymous ACL submission`), line numbers, and Arabic page numbers. Do not enable `[final]` or `[preprint]` for anonymous review.
+- **Length & section ordering:**
+  - Up to **8 pages** of main content through **Conclusion** (all main-body figures and tables must land on or before Page 8).
+  - Immediately after Conclusion (before References), include the mandatory unnumbered **Limitations** section and the recommended unnumbered **Ethical Considerations** section; neither counts toward the 8-page limit, and neither may introduce new figures, tables, or experimental results.
+  - **References** (unnumbered, unlimited pages) using `acl_natbib` with DOIs/URLs for all entries where available.
+  - **Appendix** (lettered sections `A`, `B`, `C`, ... after References, unlimited pages) for architecture/optimization details, replication protocols, and complementary results.
+- **Verification:** Rebuild cleanly with `latexmk -C acl_latex.tex && latexmk -pdf -interaction=nonstopmode -halt-on-error acl_latex.tex`, run `python3 tests/regression/run_tests.py`, and visually inspect all rendered PDF pages for page boundaries, double-blind compliance, figure/table legibility, and zero overfull/warning issues.

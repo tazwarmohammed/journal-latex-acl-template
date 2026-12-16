@@ -19,7 +19,7 @@
 \begin{document}
 \begin{tikzpicture}[font=\sffamily,text=ink]
 \begin{groupplot}[
-  group style={group size=2 by 2, horizontal sep=1.35cm, vertical sep=1.5cm},
+  group style={group size=2 by 2, horizontal sep=1.35cm, vertical sep=1.75cm},
   width=7.8cm, height=4.8cm, xmin=0, xmax=25000,
   xlabel={Training steps (thousands)}, grid=major, grid style={ink!9},
   xtick={0,5000,10000,15000,20000,25000}, xticklabels={0,5,10,15,20,25},
@@ -60,6 +60,7 @@
 \addplot[reprpurple] table[x=step,y=value,col sep=comma] {\reprPath/objective_reg_raw-1e11aeaa.csv};
 \addplot[reconbrown,dashed] table[x=step,y=value,col sep=comma] {\reconPath/objective_reg_raw-1e11aeaa.csv};
 \end{groupplot}
+\node[anchor=south,font=\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont,text=ink] at ([yshift=0.30cm]current bounding box.north) {Matched 25k Ablation Training Loss Trajectories};
 \node[anchor=north] at ([yshift=-0.55cm]current bounding box.south) {\pgfplotslegendfromname{ablationlegend}};
 \end{tikzpicture}
 \end{document}
