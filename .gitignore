@@ -330,3 +330,9 @@ TSWLatexianTemp*
 # Uncomment the next line to have this generated file ignored.
 #*Notes.bib
 acl_latex.pdf
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
