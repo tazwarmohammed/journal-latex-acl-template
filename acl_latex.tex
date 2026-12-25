@@ -28,7 +28,7 @@
 \maketitle
 
 \begin{abstract}
-Learning compact, low-frame-rate speech representations for under-resourced languages remains challenging without discrete vector-quantization bottlenecks, adversarial discriminators, or heuristic teacher-student pipelines. We present CLE, a 15.29M-parameter continuous-latent encoder for Bengali speech that outputs unquantized 256-dimensional features at 12.5~frames/s. Pretrained on 1,310,076 utterances ($\approx$2,000~hours) from four Bengali corpora, CLE jointly optimizes corrupted-latent log-mel waveform reconstruction, time-aligned multi-view frame agreement, and a pooling-free frame-level adaptation of Variance-Invariance-Sketching Regularization (VISReg), constraining projector embeddings toward an isotropic Gaussian without negative pairs, momentum teachers, or learned predictors. Under the full-data evaluation protocol, frozen CLE features surpass an 8-quantizer 1.1~kbps Mimi reference across four waveform reconstruction proxies, approach WavLM and Whisper-tiny on gender macro-F1 (92.83\%), and match Mimi while outperforming WavLM and Whisper-tiny on closed-set speaker identification (65.57\%) and verification EER (27.60\%). Matched 25k-step ablations show that auxiliary reconstruction is the indispensable anchor preventing low-rate collapse, while adding view agreement and VISReg trades modest static-probe margins for stronger temporal-emotion modeling.
+Self-supervised speech encoders enable frozen features to transfer across downstream tasks via lightweight probes, while low frame rates compress speech into short sequences for efficient modeling. Yet existing approaches typically depend on high-resource backbones, discrete vector quantization with adversarial training, or multi-network teacher-student pipelines, leaving compact continuous pretraining for under-resourced speech underexplored. We present CLE, a 15.29M-parameter continuous-latent encoder for Bengali speech producing unquantized 256-dimensional features at 12.5~frames/s. Pretrained on $\approx$2,000~hours from four Bengali corpora, CLE combines corrupted-latent log-mel reconstruction with single-encoder multi-view frame agreement and frame-level Variance-Invariance-Sketching Regularization (VISReg). CLE outperforms an 8-quantizer Mimi reference on four reconstruction proxies and approaches or matches pretrained baselines on gender (92.83\% F1) and closed-set speaker identification (65.57\%); matched ablations confirm reconstruction prevents low-rate collapse while cross-view regularization aids temporal-emotion modeling.
 \end{abstract}
 
 \section{Introduction}
@@ -340,18 +340,15 @@ We introduced CLE, a compact 15.29M-parameter, 12.5~Hz continuous-latent speech 
 \section*{Limitations}
 \label{sec:limitations}
 
-\paragraph{Optimization and statistical scope.}
-Our main evaluation reports a single terminal 210k checkpoint across manual learning-rate continuations without validation-based checkpoint selection, independent pretraining seeds, or confidence intervals; primary comparisons use probe seed 0 (with 3-seed neural-probe SD reported separately in Appendix~\ref{sec:complementary}). In addition, the matched ablation study removes view agreement and VISReg jointly rather than individually, and alternative distribution regularizers such as VICReg were not benchmarked.
-
-\paragraph{Waveform phase alignment and perceptual testing.}
-We did not conduct human listening tests, and the reported reconstruction gains rely on spectral and intelligibility proxies (MR-STFT, PESQ-WB, STOI, ESTOI). Because SI-SDR disagrees with those proxies on reconstructed waveforms, phase fidelity and temporal alignment require further waveform-level investigation.
-
-\paragraph{Corpus auditing, overlap, and task scope.}
-The four-source pretraining manifest lacks complete version metadata, deduplication, demographic/dialect balance checks, and a train--evaluation overlap audit. Common Voice and OpenSLR-53 contribute to both pretraining and evaluation (with closed-set speaker identification scoring enrolled speakers and verification using an all-pairs/fixed-pair diagnostic rather than a standard enrollment protocol), whereas SUBESCO is absent from pretraining. Demographic probes inherit noisy, severely skewed dataset-supplied labels, and Bengali ASR was evaluated solely on a 10,000-item development set in Appendix~\ref{sec:complementary}.
+We evaluate a single terminal 210k checkpoint across manual learning-rate continuations without validation selection, multi-seed pretraining, confidence intervals, or VICReg comparisons, and our 25k ablations remove view agreement and VISReg jointly rather than separately. Waveform reconstruction is assessed only with spectral and intelligibility proxies without listening tests, and an SI-SDR discrepancy leaves phase alignment unresolved. Finally, the four-source manifest lacks deduplication, demographic auditing, and train--evaluation overlap checks for Common Voice and OpenSLR-53; speaker probes use enrolled closed-set or all-pairs diagnostics, demographic labels are severely skewed, and ASR is limited to a development set.
 
 \section*{Ethical Considerations}
 
 Because CLE extracts speaker identity and demographic attributes (age, gender) directly from raw speech, frozen embeddings or reconstructed waveforms could facilitate unauthorized speaker identification, profiling, or attribute inference if deployed without appropriate consent and access safeguards. Dataset-supplied demographic tags do not reflect the full spectrum of speaker identity, and our probing benchmarks do not validate CLE for individual-level or high-stakes decisions. Finally, speaker consent terms and redistribution permissions for the third-party Bengali speech corpora have not been independently audited; accordingly, we do not redistribute combined dataset manifests.
+
+% \section*{Acknowledgments}
+
+% We thank the anonymous reviewers and area chairs for their constructive feedback, as well as the creators and maintainers of the public Bengali speech corpora and open-source pretrained models used in this work. Institutional and computing acknowledgments are withheld for double-blind review.
 
 \bibliography{custom}
 
