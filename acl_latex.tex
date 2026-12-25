@@ -15,6 +15,7 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{placeins}
+\usepackage{xurl}
 
 \hypersetup{
   pdfauthor={},
@@ -146,7 +147,7 @@ Shrutilipi & 17,882 \\
 \label{tab:training-split}
 \end{table}
 
-Pretraining aggregates four public Bengali speech corpora totaling 1,310,076 utterances ($\approx$2,000~hours): Common Voice \citep{ardila2020commonvoice}, OpenSLR-53 \citep{kjartansson2018crowdsourced}, RegSpeech12 \citep{hassan2025regspeech12}, and Shrutilipi \citep{bhogale2023shrutilipi}, partitioned via a 95/5 stratified split (seed 42; Table~\ref{tab:training-data}). Common Voice and OpenSLR-53 appear in both pretraining and in-domain probes with unassessed utterance overlap, and no deduplication, demographic balancing, or exact unique-duration audit was performed; SUBESCO \citep{sultana2021subesco} is absent from the pretraining inventory.
+Pretraining aggregates four public Bengali speech corpora totaling 1,310,076 utterances ($\approx$2,000~hours): Common Voice \citep{ardila2020commonvoice}, OpenSLR-53 \citep{kjartansson2018crowdsourced}, RegSpeech12 \citep{hassan2025regspeech12}, and Shrutilipi \citep{bhogale2023shrutilipi}, partitioned via a 95/5 stratified split (seed 42; Table~\ref{tab:training-data}; licensing in Appendix~\ref{sec:dataset-licensing}). Common Voice and OpenSLR-53 appear in both pretraining and in-domain probes with unassessed overlap, and no deduplication, demographic balancing, or exact unique-duration audit was performed; SUBESCO \citep{sultana2021subesco} is absent from pretraining.
 
 The main pretraining run trains in BF16 with AdamW, batch size 42, and 4-step gradient accumulation (168 source segments = 1,008 views per update), reporting the terminal checkpoint at step 210,000 without downstream checkpoint selection. Manual learning-rate schedule reductions occurred at step 50,000 ($5{\times}10^{-4}$) and step 100,000 ($10^{-4}$, 300k horizon); Appendix~\ref{sec:pretrain-details} and Figure~\ref{fig:training-diagnostics} document all four continuation segments. For controlled comparisons, six matched ablations share a 25,000-step budget under one 100,000-step cosine schedule (Appendix~\ref{sec:pretrain-details}).
 
@@ -344,7 +345,7 @@ We evaluate a single terminal 210k checkpoint across manual learning-rate contin
 
 \section*{Ethical Considerations}
 
-Because CLE extracts speaker identity and demographic attributes (age, gender) directly from raw speech, frozen embeddings or reconstructed waveforms could facilitate unauthorized speaker identification, profiling, or attribute inference if deployed without appropriate consent and access safeguards. Dataset-supplied demographic tags do not reflect the full spectrum of speaker identity, and our probing benchmarks do not validate CLE for individual-level or high-stakes decisions. Finally, speaker consent terms and redistribution permissions for the third-party Bengali speech corpora have not been independently audited; accordingly, we do not redistribute combined dataset manifests.
+Because CLE extracts speaker identity and demographic attributes (age, gender) directly from raw speech, frozen embeddings or reconstructed waveforms could facilitate unauthorized speaker identification, profiling, or attribute inference if deployed without appropriate consent and access safeguards. Dataset-supplied demographic tags do not reflect the full spectrum of speaker identity, and our probing benchmarks do not validate CLE for individual-level or high-stakes decisions. Finally, our pretraining corpora span CC0~1.0 with anti-re-identification terms, CC~BY-SA~4.0, gated CC~BY~4.0, and an unspecified license on RegSpeech12 alongside unrecorded snapshot metadata (Appendix~\ref{sec:dataset-licensing}); accordingly, we withhold combined manifests and raw audio and condition public checkpoint release on applicable licensing confirmations.
 
 % \section*{Acknowledgments}
 
@@ -365,6 +366,8 @@ Because CLE extracts speaker identity and demographic attributes (age, gender) d
 \label{fig:training-diagnostics}
 \end{figure*}
 
+\subsection{Model Architecture and Optimization}
+
 \paragraph{Module dimensions and parameter counts.}
 The convolutional frontend has five Conv1D stages with channels $[128, 256, 384, 512, 512]$, kernels $[10, 8, 8, 4, 4]$, and strides $[5, 4, 4, 4, 4]$, each followed by GroupNorm and GELU (total stride 1,280 samples; 12.5~frames/s at 16~kHz). The 8-layer Conformer-derived encoder uses $d{=}256$, 8 attention heads, 1,024-dimensional macaron feed-forward sublayers, rotary full self-attention, a 9-tap depthwise convolution branch, dropout 0.1, and squeeze-and-excitation. The FiLM-conditioned waveform decoder starts from 768 channels, mirrors the frontend with upsampling strides $[4, 4, 4, 4, 5]$, and applies two residual blocks per stage with dilations $[1, 3, 9]$. Exact parameter counts are: frontend 2,890,240; encoder 12,403,220 (frozen extractor subtotal: 15,293,460); projector 165,440; and decoder 8,344,225 (full training total: 23,803,125).
 
@@ -373,6 +376,35 @@ The 80-bin log-mel reconstruction loss $\mathcal{L}_{\mathrm{mel}}$ uses FFT siz
 
 \paragraph{Matched ablation configuration.}
 All six matched ablations train for 25,000 steps under a 100,000-step cosine schedule with 5,000 warmup steps and seed 42, using loss weights $(\lambda_{\mathrm{mel}}, \lambda_{\mathrm{view}}, \lambda_{\mathrm{VISReg}}) = (1.0, 0.3, 0.7)$. \emph{Reconstruction only} sets $\lambda_{\mathrm{view}}{=}\lambda_{\mathrm{VISReg}}{=}0$; \emph{Representation only} sets $\lambda_{\mathrm{mel}}{=}0$; the \emph{25~Hz} variant uses a frontend/decoder stride product of 640; \emph{No mHC} removes two-stream residual mixing; and \emph{No decoder corruption} omits the 50\% span mask and $\sigma{=}0.03$ Gaussian noise on the decoder input.
+
+\subsection{Dataset Licensing and Usage}
+\label{sec:dataset-licensing}
+
+We document release provenance, licensing, usage compliance, and derived-artifact redistribution terms for each pretraining corpus in Table~\ref{tab:training-data}.
+
+\paragraph{Common Voice Bengali.}
+(1)~\emph{Version:} Saved per-item reconstruction evaluation paths (400 full-data and 100 reduced clips) identify Mozilla Common Voice Scripted Speech Corpus~26.0 (\texttt{cv-corpus-26.0-2026-06-12}, June~2026), whereas the exact Common Voice releases used for the 1,052,178-utterance pretraining manifest and the age/gender probe splits were not recorded in repository metadata.
+(2)~\emph{License and terms:} Released under the CC0~1.0 Universal public-domain dedication (\url{https://creativecommons.org/public-domain/cc0/}) alongside Mozilla Common Voice download terms (\url{https://commonvoice.mozilla.org/en/terms}; datasheet specification: \url{https://github.com/common-voice/cv-datasheets}) prohibiting attempts to determine speaker identities.
+(3)~\emph{Compliance:} Our pretraining and evaluation use complies with both conditions: Common Voice clips are used only for unlabeled pretraining, waveform reconstruction proxies, and aggregate probing of opt-in self-declared age and gender labels (using hashed speaker IDs solely to enforce speaker-disjoint folds), while all speaker-identification and verification probes run exclusively on OpenSLR-53.
+(4)~\emph{Derived artifacts:} CC0~1.0 permits redistributing code, evaluation recipes, and trained weights provided artifacts are not used to deanonymize contributors; we withhold combined manifests and raw audio due to unrecorded snapshot metadata and stricter terms on co-mixed corpora.
+
+\paragraph{OpenSLR-53.}
+(1)~\emph{Version:} Corresponds to OpenSLR resource \texttt{SLR53} (\emph{Large Bengali ASR training data set}; \citealp{kjartansson2018crowdsourced}), distributed as an unversioned archive (copyright 2016--2018 Google, Inc.); the exact download date and archive checksum for our 218,703 pretraining utterances and speaker-probe subsets were not recorded.
+(2)~\emph{License and terms:} Licensed under Creative Commons Attribution-ShareAlike~4.0 International (CC~BY-SA~4.0; \url{https://www.openslr.org/53/}, \url{https://creativecommons.org/licenses/by-sa/4.0/}).
+(3)~\emph{Compliance:} Research pretraining and downstream closed-set speaker-identification and cosine-verification evaluations over corpus-supplied anonymized \texttt{UserID} tags comply with CC~BY-SA~4.0 under citation attribution.
+(4)~\emph{Derived artifacts:} Code and evaluation recipes contain no corpus material and are unrestricted; redistributing adapted corpus material requires attribution, change notice, and CC~BY-SA~4.0 ShareAlike licensing. We do not redistribute audio or combined manifests, and released checkpoints will carry CC~BY-SA~4.0 attribution (and compatible licensing if neural weights are treated as adapted material).
+
+\paragraph{RegSpeech12.}
+(1)~\emph{Version:} Matches the 21,313-segment public Kaggle release (Version~1, modified 2025-08-24) accompanying \citet{hassan2025regspeech12} (\texttt{arXiv:2510.24096v1}), although a local archive checksum was not recorded.
+(2)~\emph{License and terms:} No formal license can be established: the official Kaggle dataset metadata explicitly lists \texttt{"license": "Unknown"} (\url{https://www.kaggle.com/datasets/mdrezuwanhassan/regspeech12}), and neither the paper (\url{https://arxiv.org/abs/2510.24096}) nor the companion model card specifies an open-data license despite reporting participant informed consent and public availability for speech research.
+(3)~\emph{Compliance:} RegSpeech12 is not used in downstream evaluation and contributes 21,313 pretraining utterances ($\approx$1.6\% of the manifest). While research pretraining aligns with the speech-modeling scope described by \citet{hassan2025regspeech12}, formal license compliance cannot be established without an explicit license text.
+(4)~\emph{Derived artifacts:} Redistributing RegSpeech12 audio, transcripts, or derived manifests is restricted under default copyright. Code and evaluation recipes contain no corpus content, but whether pretrained weights partially trained on RegSpeech12 require separate permission for public release remains legally unclarified; public checkpoint distribution is therefore contingent on confirming an explicit license or author permission.
+
+\paragraph{Shrutilipi.}
+(1)~\emph{Version:} Uses 17,882 Bengali utterances from AI4Bharat's Shrutilipi All India Radio corpus \citep{bhogale2023shrutilipi}; the primary repository is unversioned beyond Git commits, and the exact download commit SHA was not recorded.
+(2)~\emph{License and terms:} Released under Creative Commons Attribution~4.0 International (CC~BY~4.0; \url{https://creativecommons.org/licenses/by/4.0/}) behind an automatic-approval Hugging Face access gate (\url{https://huggingface.co/datasets/ai4bharat/Shrutilipi}) requiring authenticated user contact sharing.
+(3)~\emph{Compliance:} Shrutilipi is used solely in unlabeled pretraining (not in evaluation), which complies with CC~BY~4.0 attribution terms, although repository metadata does not archive the original download-gate acceptance record.
+(4)~\emph{Derived artifacts:} CC~BY~4.0 permits redistributing code, evaluation recipes, and trained model weights with attribution and without ShareAlike obligations; raw audio and combined manifests are withheld to respect the upstream access gate and co-mixed corpus terms.
 
 \section{Downstream Probe Protocols and Corpus Statistics}
 \label{sec:replication}
