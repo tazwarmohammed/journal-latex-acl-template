@@ -361,7 +361,7 @@ Because CLE extracts speaker identity and demographic attributes (age, gender) d
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/tikz/training_diagnostics.pdf}
-\caption{\textbf{Main 210k pretraining loss and learning-rate trajectory across manual schedule continuations.} Unsmoothed logged W\&B scalars for four sequential segments: (a) initial run (base LR $10^{-3}$, includes 45k resume; LR unlogged), (b) 50k recovery (base LR $5{\times}10^{-4}$), (c) 100k--170.7k continuation (base LR $10^{-4}$, 300k horizon; completed successfully despite inaccurate W\&B terminal status), and (d) 170.7k--210k continuation (base LR $10^{-4}$). Vertical scales differ by panel; curves are optimization diagnostics rather than validation evidence.}
+\caption{\textbf{Main 210k pretraining loss and learning-rate trajectory across manual schedule continuations.} Unsmoothed logged scalars for four sequential segments: (a) initial run (base LR $10^{-3}$, includes 45k resume; LR unlogged), (b) 50k recovery (base LR $5{\times}10^{-4}$), (c) 100k--170.7k continuation (base LR $10^{-4}$, 300k horizon; completed successfully despite inaccurate terminal status), and (d) 170.7k--210k continuation (base LR $10^{-4}$). Vertical scales differ by panel; curves are optimization diagnostics rather than validation evidence.}
 \label{fig:training-diagnostics}
 \end{figure*}
 
